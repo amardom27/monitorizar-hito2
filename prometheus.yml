@@ -1,0 +1,7 @@
+global:
+  scrape_interval: 2s
+
+scrape_configs:
+  - job_name: 'hito2-metrics-collector'
+    static_configs:
+      - targets: ['hito2_cadvisor:8080']

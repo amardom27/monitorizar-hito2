@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+
+  # Base de Datos de Métricas
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: hito2_prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    networks:
+      - hito2_network
+
+  # Extractor de Métricas de Hardware y Docker
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.47.0
+    container_name: hito2_cadvisor
+    ports:
+      - "8080:8080"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    networks:
+      - hito2_network
+
+  # Interfaz Visual del Hito
+  grafana:
+    image: grafana/grafana:latest
+    container_name: hito2_grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    networks:
+      - hito2_network
+
+
+  # Target 1: Alto Consumo (Para ver picos en el Dashboard)
+  app_pesada:
+    image: polinux/stress-ng
+    container_name: hito2_app_heavy
+    command: --cpu 2 --vm 1 --vm-bytes 128M
+    networks:
+      - hito2_network
+
+  # Target 2: Bajo Consumo (Para ver la diferencia)
+  app_ligera:
+    image: nginx:alpine
+    container_name: hito2_app_light
+    networks:
+      - hito2_network
+
+networks:
+  hito2_network:
+    driver: bridge
